@@ -160,7 +160,7 @@ class ClockPill(InfoPill):
 
     def tick(self) -> None:
         now = datetime.now()
-        self.time.setText(now.strftime("%H:%M:%S"))
+        self.time.setText(now.strftime("%I:%M:%S %p").lstrip("0"))
         self.date.setText(now.strftime("%a, %d %b %Y"))
 
     def paintEvent(self, event) -> None:  # noqa: N802

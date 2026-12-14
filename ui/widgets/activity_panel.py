@@ -41,7 +41,7 @@ class ActivityRow(QWidget):
         p.drawEllipse(QRectF(8, cy - 4, 8, 8))
 
         time_font = ctx.assets.font("body", 12.5 * scale)
-        time_text = self.activity.time.strftime("%H:%M")
+        time_text = self.activity.time.strftime("%I:%M %p").lstrip("0")
         fm_t = QFontMetrics(time_font)
         tw = fm_t.horizontalAdvance(time_text) + 4
         p.setFont(time_font)

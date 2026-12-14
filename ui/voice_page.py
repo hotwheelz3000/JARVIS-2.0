@@ -134,7 +134,7 @@ class VoicePage(QWidget):
 
     def _append(self, role: str, text: str) -> None:
         theme = self.ctx.theme
-        stamp = datetime.now().strftime("%H:%M")
+        stamp = datetime.now().strftime("%I:%M %p").lstrip("0")
         who, colour = {"user": ("You", theme.hex("light")), "assistant": ("JARVIS", theme.hex("accent")),
                        "error": ("JARVIS", theme.hex("red"))}.get(role, ("JARVIS", theme.hex("accent")))
         body = html.escape(text).replace("\n", "<br>")
