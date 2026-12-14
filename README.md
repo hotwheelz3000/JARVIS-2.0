@@ -163,6 +163,8 @@ On macOS:
 - The first time you use them, macOS asks for **Microphone** permission (voice) and **Automation** permission for System Events (shutdown, restart, lock).
 - Screenshots use `screencapture` and are saved to `~/Pictures/JARVIS`.
 - The offline voice uses the built-in `say` command.
+- A JARVIS icon sits in the menu bar: Listen / Show JARVIS / Quit. Closing the window keeps JARVIS running there; quit from the icon or with Cmd+Q.
+- Shortcuts: Cmd+1…8 switch pages, Option+Space starts/stops the mic.
 - Weather city, voice and speech language default to India settings; change them in Settings.
 
 ## 🗣️ Things you can say

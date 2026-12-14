@@ -1,7 +1,9 @@
 """Main application window: header + navigation + animated page stack + toasts + boot overlay."""
 from __future__ import annotations
 
-from PySide6.QtCore import QByteArray, QEasingCurve, QEvent, QPropertyAnimation, Qt, QTimer
+import sys
+
+from PySide6.QtCore import QObject, QByteArray, QEasingCurve, QEvent, QPropertyAnimation, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QGraphicsOpacityEffect, QMainWindow, QMessageBox, QStackedWidget,
                                QVBoxLayout, QWidget)
@@ -15,6 +17,7 @@ from ui.developer_page import DeveloperPage
 from ui.dashboard import Dashboard
 from ui.settings_page import SettingsPage
 from ui.tools_page import ToolsPage
+from ui.tray import TrayIcon
 from ui.voice_page import VoicePage
 from ui.widgets.background import BackgroundWidget
 from ui.widgets.header_bar import HeaderBar
@@ -75,11 +78,27 @@ class FadeStack(QStackedWidget):
         anim.start()
 
 
+class _QuitWatcher(QObject):
+    """Cmd+Q / Dock "Quit" really quits, even though closing the window only hides it."""
+
+    def __init__(self, window) -> None:
+        super().__init__(window)
+        self._window = window
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.Quit:
+            self._window._really_quit = True
+        return False
+
+
 class MainWindow(QMainWindow):
     def __init__(self, ctx) -> None:
         super().__init__()
         self.ctx = ctx
         self._closing = False
+        self._really_quit = False               # False: closing the window hides it to the menu bar
+        self.tray: TrayIcon | None = None
+        self._quit_watch = _QuitWatcher(self)
         self._style_scale = 0.0
         self.setWindowTitle(APP_TITLE)
         self.setMinimumSize(MIN_W, MIN_H)
@@ -118,7 +137,7 @@ class MainWindow(QMainWindow):
         self.dashboard.open_tools.connect(lambda: self.go_to(2))
         self.header.settings_clicked.connect(lambda: self.go_to(4))
         self.header.stats_clicked.connect(lambda: self.go_to(2))
-        self.header.exit_requested.connect(self.close)
+        self.header.exit_requested.connect(self.quit_app)
 
         self.toasts = ToastManager(ctx, self.bg)
         ctx.controller.confirmation_requested.connect(self._confirm_dialog)
@@ -126,7 +145,9 @@ class MainWindow(QMainWindow):
 
         for i in range(len(ITEMS)):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.go_to(i))
-        QShortcut(QKeySequence("Ctrl+Space"), self, activated=ctx.controller.toggle_listening)
+        # macOS: Qt maps "Ctrl" to Cmd, and Cmd+Space is Spotlight, so use Option+Space there.
+        mic_keys = "Alt+Space" if sys.platform == "darwin" else "Ctrl+Space"
+        QShortcut(QKeySequence(mic_keys), self, activated=ctx.controller.toggle_listening)
         QShortcut(QKeySequence("F11"), self, activated=self._toggle_fullscreen)
         QShortcut(QKeySequence("Esc"), self, activated=self._exit_fullscreen)
 
@@ -203,6 +224,10 @@ class MainWindow(QMainWindow):
         else:
             self.show()
         self.ctx.audio.play("startup", force=True)
+        if TrayIcon.available():
+            self.tray = TrayIcon(self.ctx, self)
+            self.tray.show()
+            QApplication.instance().installEventFilter(self._quit_watch)
         overlay = BootOverlay(self.ctx, self.bg)
         overlay.show()
         overlay.raise_()
@@ -242,7 +267,21 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, ask)
 
     # -- shutdown -------------------------------------------------------------------------------------------------------------
+    # -- menu bar ----------------------------------------------------------------------------------------------------------
+    def show_from_tray(self) -> None:
+        self.showNormal() if self.isMinimized() else self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_app(self) -> None:
+        self._really_quit = True
+        self.close()
+
     def closeEvent(self, event) -> None:  # noqa: N802
+        if self.tray is not None and not self._really_quit and not self._closing:
+            event.ignore()                      # keep running in the menu bar
+            self.hide()
+            return
         if self._closing:
             event.accept()
             return
@@ -264,5 +303,7 @@ class MainWindow(QMainWindow):
                 step()
             except Exception:  # noqa: BLE001 - keep shutting down whatever happens
                 log.exception("Error during shutdown step %s", getattr(step, "__qualname__", step))
+        if self.tray is not None:
+            self.tray.hide()
         log.info("Goodbye")
         QApplication.instance().quit()
