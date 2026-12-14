@@ -153,7 +153,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-After that, double-click **JARVIS.command** in the JARVIS-2.0 folder to start it (it also does the setup above on its own if `.venv` is missing). Drag it to the Dock's right side for one-click access.
+After that, double-click **JARVIS.app** in the JARVIS-2.0 folder to start it with no Terminal window (output goes to `~/Library/Logs/JARVIS.log`; keep the app inside the JARVIS-2.0 folder). **JARVIS.command** does the same but shows the output in Terminal. Both do the setup above on their own if `.venv` is missing. Drag JARVIS.app to the Dock for one-click access.
 
 On macOS:
 - Apps open with `open -a`; installed apps are found in `/Applications`, `/System/Applications` and `~/Applications`.

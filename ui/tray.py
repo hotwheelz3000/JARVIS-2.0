@@ -16,21 +16,22 @@ log = get_logger("tray")
 _SIZE = 44  # drawn at 2x for Retina; macOS scales it to the menu bar height
 
 
-def _canvas() -> tuple[QPixmap, QPainter]:
-    pm = QPixmap(_SIZE, _SIZE)
+def _canvas(size: int = _SIZE) -> tuple[QPixmap, QPainter]:
+    pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / _SIZE, size / _SIZE)          # shapes below are laid out on a 44 x 44 grid
     return pm, p
 
 
-def _head_icon() -> QIcon:
-    """Robot head: antenna, rounded head, two eye cut-outs."""
-    pm, p = _canvas()
-    p.setPen(QPen(Qt.black, 3, Qt.SolidLine, Qt.RoundCap))
+def draw_head(p: QPainter, colour=Qt.black) -> None:
+    """Robot head on the 44 x 44 grid: antenna, rounded head, eye and mouth cut-outs.
+    Also used for the app icon (tools/make_app_icon.py)."""
+    p.setPen(QPen(colour, 3, Qt.SolidLine, Qt.RoundCap))
     p.drawLine(QPointF(22, 4), QPointF(22, 10))
     p.setPen(Qt.NoPen)
-    p.setBrush(Qt.black)
+    p.setBrush(colour)
     p.drawEllipse(QPointF(22, 4), 3, 3)
     head = QPainterPath()
     head.addRoundedRect(QRectF(6, 11, 32, 26), 9, 9)
@@ -40,6 +41,11 @@ def _head_icon() -> QIcon:
     mouth = QPainterPath()
     mouth.addRoundedRect(QRectF(16, 29, 12, 3), 1.5, 1.5)
     p.drawPath(head.subtracted(eyes).subtracted(mouth))
+
+
+def _head_icon() -> QIcon:
+    pm, p = _canvas()
+    draw_head(p)
     p.end()
     icon = QIcon(pm)
     icon.setIsMask(True)

@@ -102,7 +102,9 @@ class MainWindow(QMainWindow):
         self._style_scale = 0.0
         self.setWindowTitle(APP_TITLE)
         self.setMinimumSize(MIN_W, MIN_H)
-        icon_path = asset_path("logo/jarvis_icon.png")
+        icon_path = asset_path("logo/jarvis_app_icon.png" if sys.platform == "darwin" else "logo/jarvis_icon.png")
+        if not icon_path.is_file():
+            icon_path = asset_path("logo/jarvis_icon.png")
         if not icon_path.is_file():
             icon_path = asset_path("logo/jarvis_logo.png")
         if icon_path.is_file():

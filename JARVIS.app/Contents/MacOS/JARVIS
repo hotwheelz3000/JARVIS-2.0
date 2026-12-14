@@ -1,0 +1,18 @@
+#!/bin/bash
+# JARVIS.app launcher: starts JARVIS without a Terminal window. Output goes to ~/Library/Logs/JARVIS.log.
+# The app must stay inside the JARVIS-2.0 folder (it finds main.py two levels up from Contents).
+export PATH="/usr/local/bin:/opt/homebrew/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:$PATH"
+cd "$(dirname "$0")/../../.." || exit 1
+LOG="$HOME/Library/Logs/JARVIS.log"
+mkdir -p "$(dirname "$LOG")"
+echo "=== JARVIS start $(date) ===" >> "$LOG"
+
+if [ ! -x .venv/bin/python ]; then
+  osascript -e 'display notification "First run: setting up JARVIS. This takes a few minutes." with title "JARVIS"'
+  if ! { python3 -m venv .venv && .venv/bin/pip install -r requirements.txt; } >> "$LOG" 2>&1; then
+    osascript -e 'display alert "JARVIS setup failed" message "Details are in ~/Library/Logs/JARVIS.log"'
+    exit 1
+  fi
+fi
+
+exec .venv/bin/python main.py >> "$LOG" 2>&1
