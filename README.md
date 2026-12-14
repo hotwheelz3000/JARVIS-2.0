@@ -153,6 +153,8 @@ pip install -r requirements.txt
 python main.py
 ```
 
+After that, double-click **JARVIS.command** in the JARVIS-2.0 folder to start it (it also does the setup above on its own if `.venv` is missing). Drag it to the Dock's right side for one-click access.
+
 On macOS:
 - Apps open with `open -a`; installed apps are found in `/Applications`, `/System/Applications` and `~/Applications`.
 - Volume and mute use AppleScript; sleep uses `pmset sleepnow`.
