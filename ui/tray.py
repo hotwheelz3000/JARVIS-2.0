@@ -1,7 +1,8 @@
 """Menu bar (macOS) / system tray icon: start or stop listening, show the window, quit.
 
-The icon is drawn in code as a mask, so macOS tints it like the other menu bar icons
-(white in dark mode, black in light mode). It turns into a mic while JARVIS is listening.
+The idle icon is the JARVIS arc-reactor emblem (assets/logo/jarvis_menubar.png, in colour).
+While JARVIS is listening it turns into a mic, drawn as a mask so macOS tints it like the
+other menu bar icons. If the emblem file is missing, a drawn robot head is used instead.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from core.assistant_state import AssistantState as S
 from utils.logger import get_logger
+from utils.paths import asset_path
 
 log = get_logger("tray")
 _SIZE = 44  # drawn at 2x for Retina; macOS scales it to the menu bar height
@@ -75,7 +77,9 @@ class TrayIcon(QObject):
     def __init__(self, ctx, window) -> None:
         super().__init__(window)
         self.ctx, self.window = ctx, window
-        self._head, self._mic = _head_icon(), _mic_icon()
+        emblem = asset_path("logo/jarvis_menubar.png")
+        self._head = QIcon(str(emblem)) if emblem.is_file() else _head_icon()
+        self._mic = _mic_icon()
         self.tray = QSystemTrayIcon(self._head, self)
         self.tray.setToolTip("J.A.R.V.I.S")
 

@@ -1,59 +1,32 @@
-"""Create the macOS app icon (JARVIS.app/Contents/Resources/JARVIS.icns and
-assets/logo/jarvis_app_icon.png) from the menu bar robot head: white on Soulection grey.
-
-Run from the project folder:  python tools/make_app_icon.py   (needs PySide6 and Pillow)
+"""Rebuild the macOS icons from assets/logo/jarvis_icon.png (the arc-reactor emblem):
+assets/logo/jarvis_app_icon.png, JARVIS.app/Contents/Resources/JARVIS.icns and the menu bar
+icon assets/logo/jarvis_menubar.png.   Run:  python tools/make_app_icon.py   (needs Pillow, numpy)
 """
-from __future__ import annotations
-
-import os
-import sys
+from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-from PySide6.QtCore import QRectF, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
-
-SIZE = 1024
-
-
-def render(path: Path) -> None:
-    from ui.tray import draw_head
-    pm = QPixmap(SIZE, SIZE)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    # macOS icon grid: 824 px rounded square centred in 1024
-    tile = QRectF(100, 100, 824, 824)
-    grad = QLinearGradient(tile.topLeft(), tile.bottomLeft())
-    grad.setColorAt(0.0, QColor("#2a2a2a"))
-    grad.setColorAt(1.0, QColor("#1a1a1a"))
-    p.setPen(Qt.NoPen)
-    p.setBrush(grad)
-    p.drawRoundedRect(tile, 185, 185)
-    # head glyph, 44-unit grid scaled to ~560 px and centred
-    scale = 560 / 44
-    p.translate(SIZE / 2 - 22 * scale, SIZE / 2 - 21 * scale)
-    p.scale(scale, scale)
-    draw_head(p, QColor("#ffffff"))
-    p.end()
-    pm.save(str(path), "PNG")
-
-
-def main() -> int:
-    app = QApplication.instance() or QApplication([])  # noqa: F841 - needed for QPixmap
-    png = ROOT / "assets" / "logo" / "jarvis_app_icon.png"
-    render(png)
-    from PIL import Image
-    icns = ROOT / "JARVIS.app" / "Contents" / "Resources" / "JARVIS.icns"
-    icns.parent.mkdir(parents=True, exist_ok=True)
-    Image.open(png).save(icns, format="ICNS")
-    print(f"Wrote {png} and {icns}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+root = str(Path(__file__).resolve().parent.parent)
+im = Image.open(f"{root}/assets/logo/jarvis_icon.png").convert("RGBA")
+crop = im.crop((55, 140, 615, 700))                      # square around the emblem
+# menu bar version: the emblem cut out along its outline (drops the smoke and lightning)
+poly = [(28, 118), (95, 72), (465, 72), (535, 118), (528, 205), (300, 525), (262, 525), (32, 205)]
+sil = Image.new("L", crop.size); ImageDraw.Draw(sil).polygon(poly, fill=255)
+sil = sil.filter(ImageFilter.GaussianBlur(2))
+em = crop.copy(); em.putalpha(Image.fromarray(np.minimum(np.asarray(crop.getchannel("A")), np.asarray(sil))))
+menu = em.crop((20, 64, 544, 532))
+side = max(menu.size); sq = Image.new("RGBA", (side, side)); sq.paste(menu, ((side - menu.width) // 2, (side - menu.height) // 2))
+sq.resize((88, 88), Image.LANCZOS).save(f"{root}/assets/logo/jarvis_menubar.png")
+# app icon: emblem with its smoke on the Soulection grey tile
+S = 1024
+tile = Image.new("RGBA", (S, S))
+mask = Image.new("L", (S, S)); ImageDraw.Draw(mask).rounded_rectangle((100, 100, 924, 924), 185, fill=255)
+grad = Image.linear_gradient("L").resize((S, S)).point(lambda v: 42 - v * 16 // 255)
+bgc = Image.merge("RGBA", (grad, grad, grad, mask))
+tile.alpha_composite(bgc)
+emb = crop.resize((760, 760), Image.LANCZOS)
+layer = Image.new("RGBA", (S, S)); layer.paste(emb, (132, 140))
+layer.putalpha(Image.fromarray(np.minimum(np.asarray(layer.getchannel("A")), np.asarray(mask))))
+tile.alpha_composite(layer)
+tile.save(f"{root}/assets/logo/jarvis_app_icon.png")
+tile.save(f"{root}/JARVIS.app/Contents/Resources/JARVIS.icns", format="ICNS")
+print("Icons written")
