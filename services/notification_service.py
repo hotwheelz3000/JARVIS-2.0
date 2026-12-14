@@ -44,7 +44,7 @@ class Toast(QWidget):
         rect = QRectF(self.rect()).adjusted(2, 2, -2, -2)
         path = QPainterPath()
         path.addRoundedRect(rect, 10, 10)
-        p.fillPath(path, QColor(3, 12, 30, 235))
+        p.fillPath(path, self._ctx.theme.c("panel", 235))
         glow = QColor(col)
         glow.setAlpha(70)
         p.setPen(QPen(glow, 5))

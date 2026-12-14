@@ -229,7 +229,7 @@ class AssetsPage(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         rect = QRectF(0.5, 0.5, THUMB.width() - 1, THUMB.height() - 1)
-        p.setBrush(QColor(4, 12, 28, 235))
+        p.setBrush(self.ctx.theme.c("panel", 235))
         p.setPen(QPen(theme.c("accent", 120), 1))
         p.drawRoundedRect(rect, 5, 5)
         path = self.file_for(rel)

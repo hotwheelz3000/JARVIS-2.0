@@ -23,6 +23,7 @@ class BackgroundWidget(TickMixin, QWidget):
         self._particles_size = QSize()
         self._stars = [(random.random(), random.random(), random.random()) for _ in range(180)]
         ctx.theme.changed.connect(self._invalidate)
+        ctx.theme.changed.connect(self._sync_particles)
         ctx.config.changed.connect(self._on_config)
 
     def _on_config(self, key: str, _v: object) -> None:
@@ -51,7 +52,7 @@ class BackgroundWidget(TickMixin, QWidget):
 
     def _sync_particles(self) -> None:
         self._drop_particles()
-        if self.ctx.anim.intensity == "High" and self.isVisible():
+        if self.ctx.anim.intensity == "High" and self.isVisible() and not self.ctx.theme.flat:
             handle = self.ctx.assets.movie("backgrounds/particle_background.gif")
             if handle is not None:
                 self._particles = handle
@@ -79,6 +80,10 @@ class BackgroundWidget(TickMixin, QWidget):
         p = QPainter(pm)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         rect = QRectF(0, 0, size.width(), size.height())
+
+        if theme.flat:                          # flat theme: just the background colour
+            p.end()
+            return pm
 
         art = a.cover("backgrounds/main_background.jpg", size) or a.cover("backgrounds/space_background.jpg", size)
         if art is not None:

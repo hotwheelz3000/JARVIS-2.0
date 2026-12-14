@@ -321,7 +321,7 @@ class HeaderBar(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         rect = QRectF(self.rect())
-        frame = ctx.assets.cover("panels/header_frame.png", self.size()) if ctx.config.get_bool("ui/frame_images") else None
+        frame = ctx.assets.cover("panels/header_frame.png", self.size()) if ctx.config.get_bool("ui/frame_images") and not ctx.theme.flat else None
         if frame is not None:
             p.setOpacity(0.55)
             p.drawPixmap(0, 0, frame)

@@ -71,7 +71,7 @@ class QuickActionButton(QPushButton):
         path = chamfer_path(rect, 8 * scale, "tl,br")
         fill = theme.c("accent2", int(40 + 70 * hv))
         p.fillPath(path, fill)
-        if self.ctx.config.get_bool("ui/frame_images"):
+        if self.ctx.config.get_bool("ui/frame_images") and not self.ctx.theme.flat:
             frame = self.ctx.assets.cover("panels/button_frame.png", self.size())
             if frame is not None:
                 p.save()

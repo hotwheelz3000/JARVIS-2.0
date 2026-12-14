@@ -216,7 +216,7 @@ class HudPanel(QWidget):
         fill.setColorAt(1.0, theme.c("bg", 205))
         p.fillPath(path, QBrush(fill))
 
-        if self._frame_asset and ctx.config.get_bool("ui/frame_images"):
+        if self._frame_asset and ctx.config.get_bool("ui/frame_images") and not ctx.theme.flat:
             pm = ctx.assets.cover(self._frame_asset, self.size())
             if pm is None:
                 pm = ctx.assets.cover("panels/panel_frame.png", self.size())

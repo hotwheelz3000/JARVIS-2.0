@@ -1,4 +1,4 @@
-"""Run-at-login registration (Windows, current user only)."""
+"""Run-at-login registration for the current user: Windows Run key, or a macOS LaunchAgent."""
 from __future__ import annotations
 
 import sys
@@ -12,8 +12,43 @@ _KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _NAME = "JARVIS"
 
 
+_MAC_LABEL = "com.jarvis.assistant"
+
+
+def _mac_plist() -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / f"{_MAC_LABEL}.plist"
+
+
 def supported() -> bool:
-    return sys.platform == "win32"
+    return sys.platform in ("win32", "darwin")
+
+
+def label() -> str:
+    return "Start JARVIS when I log in to my Mac" if sys.platform == "darwin" \
+        else "Start JARVIS when I sign in to Windows"
+
+
+def _mac_set(enabled: bool) -> bool:
+    import plistlib
+    path = _mac_plist()
+    try:
+        if enabled:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("wb") as fh:
+                plistlib.dump({
+                    "Label": _MAC_LABEL,
+                    "ProgramArguments": [sys.executable, str(PROJECT_ROOT / "main.py")],
+                    "WorkingDirectory": str(PROJECT_ROOT),
+                    "RunAtLoad": True,
+                    "ProcessType": "Interactive",
+                }, fh)
+        else:
+            path.unlink(missing_ok=True)
+        log.info("Start at login (macOS): %s", enabled)
+        return True
+    except OSError as exc:
+        log.error("Could not update the LaunchAgent: %s", exc)
+        return False
 
 
 def _command() -> str:
@@ -26,6 +61,8 @@ def _command() -> str:
 
 
 def is_enabled() -> bool:
+    if sys.platform == "darwin":
+        return _mac_plist().is_file()
     if not supported():
         return False
     import winreg
@@ -38,6 +75,8 @@ def is_enabled() -> bool:
 
 
 def set_enabled(enabled: bool) -> bool:
+    if sys.platform == "darwin":
+        return _mac_set(enabled)
     if not supported():
         return False
     import winreg

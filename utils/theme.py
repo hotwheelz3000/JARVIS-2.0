@@ -21,7 +21,13 @@ PALETTES: dict[str, dict[str, str]] = {
                     "light": "#f0d9ff", "panel": "#12062e", "bg": "#07020f"},
     "Emerald": {**_BASE, "accent": "#27f2b0", "accent2": "#12b5ff", "purple": "#6f7bff",
                 "light": "#c9ffe9", "panel": "#03201c", "bg": "#01100d"},
+    # Greys from the Soulection Radio app (radio.soulection.com): flat, no artwork.
+    "Soulection Gray": {**_BASE, "bg": "#1a1a1a", "panel": "#2a2a2a", "text": "#b4b4b4",
+                        "dim": "#969696", "accent": "#d9d9d9", "accent2": "#696969",
+                        "purple": "#969696", "light": "#ffffff"},
 }
+# Themes drawn flat: plain background colour, no space photo, overlays or frame artwork.
+FLAT_THEMES = {"Soulection Gray"}
 
 
 class Theme(QObject):
@@ -30,6 +36,10 @@ class Theme(QObject):
     def __init__(self, name: str = "Cyan") -> None:
         super().__init__()
         self.name = name if name in PALETTES else "Cyan"
+
+    @property
+    def flat(self) -> bool:
+        return self.name in FLAT_THEMES
 
     @property
     def names(self) -> list[str]:
@@ -72,6 +82,7 @@ class Theme(QObject):
             "%DIM%": self.hex("dim"), "%PANEL%": self.hex("panel"), "%BG%": self.hex("bg"),
             "%GREEN%": self.hex("green"), "%RED%": self.hex("red"), "%AMBER%": self.hex("amber"),
             "%ACCENT_RGB%": self._rgb("accent"), "%PANEL_RGB%": self._rgb("panel"),
+            "%BG_RGB%": self._rgb("bg"), "%LIGHT%": self.hex("light"),
             "%FS%": f"{round(15 * scale)}px", "%FS_SM%": f"{round(13 * scale)}px",
             "%FS_LG%": f"{round(19 * scale)}px",
             "%FONT_UI%": f'"{families.get("ui", "Segoe UI")}", "Segoe UI", "Helvetica Neue"',

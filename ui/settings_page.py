@@ -165,7 +165,7 @@ class SettingsPage(QWidget):
         panel, form = self._panel("STARTUP", "power")
         form.addRow("", self._check("startup/maximized", "Start maximised"))
         form.addRow("", self._check("startup/greeting", "Speak a greeting when JARVIS starts"))
-        auto = QCheckBox("Start JARVIS when I sign in to Windows")
+        auto = QCheckBox(startup.label())
         auto.setChecked(startup.is_enabled())
         auto.setEnabled(startup.supported())
         auto.toggled.connect(self._toggle_autostart)
@@ -176,7 +176,7 @@ class SettingsPage(QWidget):
         if startup.set_enabled(enabled):
             self.cfg.set("startup/windows", enabled)
         else:
-            self.ctx.events.toast("error", "Startup", "Could not change the Windows startup entry.")
+            self.ctx.events.toast("error", "Startup", "Could not change the start-at-login setting.")
 
     def _personal(self) -> QWidget:
         panel, form = self._panel("ASSISTANT PREFERENCES", "chat")

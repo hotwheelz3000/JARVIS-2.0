@@ -10,7 +10,7 @@ QMainWindow, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget {
 }
 QLabel { background: transparent; }
 QToolTip {
-    background-color: #0a1a38; color: %TEXT%;
+    background-color: %PANEL%; color: %TEXT%;
     border: 1px solid %ACCENT%; padding: 4px 8px;
 }
 
@@ -24,8 +24,8 @@ QLabel[role="clock"]       { color: %TEXT%; font-family: %FONT_TITLE%; font-size
 QLabel[role="greet"]       { color: %TEXT%; font-family: %FONT_UI%; font-size: %FS_LG%; font-weight: bold; }
 QLabel[role="greet-sub"]   { color: %ACCENT%; font-family: %FONT_UI%; font-size: %FS%; }
 QLabel[role="voice-status"]{ color: %ACCENT%; font-family: %FONT_UI%; font-size: %FS%; font-style: italic; }
-QLabel[role="voice-status"][tone="light"]  { color: #bff3ff; }
-QLabel[role="voice-status"][tone="accent2"]{ color: #6aa6ff; }
+QLabel[role="voice-status"][tone="light"]  { color: %LIGHT%; }
+QLabel[role="voice-status"][tone="accent2"]{ color: %ACCENT2%; }
 QLabel[role="voice-status"][tone="purple"] { color: %PURPLE%; }
 QLabel[role="voice-status"][tone="amber"]  { color: %AMBER%; }
 QLabel[role="voice-status"][tone="green"]  { color: %GREEN%; }
@@ -37,7 +37,7 @@ QLabel[role="bigmark"]     { color: %ACCENT%; font-family: %FONT_TITLE%; font-si
 
 /* ---- inputs ---------------------------------------------------------------------- */
 QLineEdit {
-    background: rgba(2, 8, 22, 190);
+    background: rgba(%BG_RGB%, 190);
     border: 1px solid rgba(%ACCENT_RGB%, 150);
     border-radius: 6px;
     padding: 6px 10px;
@@ -45,11 +45,11 @@ QLineEdit {
     font-family: %FONT_UI%;
     font-size: %FS_LG%;
 }
-QLineEdit:focus { border: 1px solid %ACCENT%; background: rgba(4, 16, 40, 220); }
+QLineEdit:focus { border: 1px solid %ACCENT%; background: rgba(%PANEL_RGB%, 220); }
 QLineEdit:read-only { color: %DIM%; }
 
 QComboBox {
-    background: rgba(2, 8, 22, 200);
+    background: rgba(%BG_RGB%, 200);
     border: 1px solid rgba(%ACCENT_RGB%, 150);
     border-radius: 6px;
     padding: 5px 10px;
@@ -65,7 +65,7 @@ QComboBox::down-arrow {
     border-top: 6px solid %ACCENT%; margin-right: 8px;
 }
 QComboBox QAbstractItemView {
-    background: #051227; color: %TEXT%;
+    background: %PANEL%; color: %TEXT%;
     border: 1px solid %ACCENT%;
     selection-background-color: %ACCENT2%;
     outline: 0;
@@ -74,7 +74,7 @@ QComboBox QAbstractItemView {
 QCheckBox { spacing: 10px; font-family: %FONT_UI%; font-size: %FS%; }
 QCheckBox::indicator {
     width: 18px; height: 18px; border-radius: 4px;
-    border: 1px solid %ACCENT%; background: rgba(2, 8, 22, 200);
+    border: 1px solid %ACCENT%; background: rgba(%BG_RGB%, 200);
 }
 QCheckBox::indicator:checked { background: %ACCENT%; image: none; }
 QCheckBox::indicator:disabled { border-color: %DIM%; }
@@ -100,13 +100,13 @@ QPushButton:hover   { background: rgba(%ACCENT_RGB%, 90); }
 QPushButton:pressed { background: rgba(%ACCENT_RGB%, 140); }
 QPushButton:disabled { color: %DIM%; border-color: rgba(%ACCENT_RGB%, 60); background: rgba(%ACCENT_RGB%, 15); }
 QPushButton[variant="primary"] { background: %ACCENT2%; }
-QPushButton[variant="primary"]:hover { background: %ACCENT%; color: #021024; }
+QPushButton[variant="primary"]:hover { background: %ACCENT%; color: %BG%; }
 QPushButton[variant="ghost"] { background: transparent; }
 QPushButton[variant="ghost"]:hover { background: rgba(%ACCENT_RGB%, 50); }
 
 /* ---- lists / text views ------------------------------------------------------------------ */
 QListWidget, QTextBrowser {
-    background: rgba(2, 8, 22, 150);
+    background: rgba(%BG_RGB%, 150);
     border: 1px solid rgba(%ACCENT_RGB%, 90);
     border-radius: 6px;
     padding: 4px;
@@ -129,7 +129,7 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
 
 /* ---- menus / dialogs ------------------------------------------------------------------------------ */
 QMenu {
-    background: #051227; color: %TEXT%;
+    background: %PANEL%; color: %TEXT%;
     border: 1px solid %ACCENT%; padding: 4px;
     font-family: %FONT_UI%; font-size: %FS%;
 }
@@ -137,7 +137,7 @@ QMenu::item { padding: 7px 22px; border-radius: 4px; }
 QMenu::item:selected { background: %ACCENT2%; }
 QMenu::separator { height: 1px; background: rgba(%ACCENT_RGB%, 80); margin: 4px 8px; }
 
-QMessageBox, QDialog { background: #051227; }
+QMessageBox, QDialog { background: %PANEL%; }
 QMessageBox QLabel { color: %TEXT%; font-size: %FS_LG%; }
 
 /* ---- Assets page ---- */

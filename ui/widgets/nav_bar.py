@@ -112,7 +112,7 @@ class NavBar(TickMixin, QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         h = self.height()
-        if ctx.config.get_bool("ui/frame_images"):
+        if ctx.config.get_bool("ui/frame_images") and not ctx.theme.flat:
             frame = ctx.assets.cover("panels/navigation_frame.png", self.size())
             if frame is not None:
                 p.setOpacity(0.4)
