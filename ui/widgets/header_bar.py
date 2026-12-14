@@ -252,6 +252,7 @@ class HeaderBar(QWidget):
         self.greet = QLabel("")
         self.greet.setProperty("role", "greet")
         self.greet.setAlignment(Qt.AlignCenter)
+        self.greet.hide()                           # greeting line removed from the header
         self.status = QLabel("")
         self.status.setProperty("role", "greet-sub")
         self.status.setAlignment(Qt.AlignCenter)
