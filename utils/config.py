@@ -29,6 +29,7 @@ def _default_user_name() -> str:
 DEFAULTS: dict[str, object] = {
     "user/name": _default_user_name(),
     "user/city": "Sivakasi",
+    "user/temp_unit": "F",
     "ui/theme": "Cyan",
     "ui/animation": "Medium",
     "ui/frame_images": True,

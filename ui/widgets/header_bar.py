@@ -204,14 +204,14 @@ class WeatherPill(InfoPill):
 
     def on_weather(self, d: dict) -> None:
         self._kind, self._day, self._known = d["kind"], d["is_day"], True
-        self.temp.setText(f"{d['temp']}°C")
+        self.temp.setText(f"{d['temp']}°{d.get('unit', 'C')}")
         self.city.setText(f"{d['city']} · {d['text']}")
         self.setToolTip(f"{d['text']} in {d['city']}")
         self.update()
 
     def on_unavailable(self, reason: str) -> None:
         self._known = False
-        self.temp.setText("--°C")
+        self.temp.setText("--°")
         self.city.setText(reason if reason in ("Offline", "Set city") else "Weather unavailable")
         self.setToolTip(reason)
         self.update()

@@ -34,8 +34,9 @@ class _Signals(QObject):
 
 
 class _Job(QRunnable):
-    def __init__(self, city: str, geo_cache: dict) -> None:
+    def __init__(self, city: str, geo_cache: dict, unit: str = "C") -> None:
         super().__init__()
+        self._unit = "F" if unit == "F" else "C"
         self.setAutoDelete(False)
         self.signals = _Signals()
         self._city, self._geo = city, geo_cache
@@ -55,12 +56,14 @@ class _Job(QRunnable):
             lat, lon, name = self._geo[self._city]
             r = requests.get(FORECAST_URL, params={
                 "latitude": lat, "longitude": lon, "timezone": "auto",
-                "current": "temperature_2m,weather_code,is_day"}, timeout=TIMEOUT)
+                "current": "temperature_2m,weather_code,is_day",
+                "temperature_unit": "fahrenheit" if self._unit == "F" else "celsius"}, timeout=TIMEOUT)
             r.raise_for_status()
             cur = r.json()["current"]
             text, kind = describe(int(cur["weather_code"]))
             self.signals.done.emit({"temp": round(cur["temperature_2m"]), "text": text,
-                                    "kind": kind, "city": name, "is_day": bool(cur.get("is_day", 1))})
+                                    "kind": kind, "city": name, "is_day": bool(cur.get("is_day", 1)),
+                                    "unit": self._unit})
         except requests.exceptions.RequestException:
             self.signals.failed.emit("Offline")
         except (KeyError, ValueError, TypeError) as exc:
@@ -81,7 +84,8 @@ class WeatherService(QObject):
         self._timer = QTimer(self)
         self._timer.setInterval(REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
-        config.changed.connect(lambda key, _v: self.refresh() if key == "user/city" else None)
+        config.changed.connect(
+            lambda key, _v: self.refresh() if key in ("user/city", "user/temp_unit") else None)
 
     def start(self) -> None:
         self._timer.start()
@@ -97,7 +101,7 @@ class WeatherService(QObject):
             return
         if self._job is not None:
             return
-        job = _Job(city, self._geo)
+        job = _Job(city, self._geo, self._config.get_str("user/temp_unit"))
         job.signals.done.connect(self._on_done)
         job.signals.failed.connect(self._on_failed)
         self._job = job
@@ -105,7 +109,7 @@ class WeatherService(QObject):
 
     def _on_done(self, data: dict) -> None:
         self._job = None
-        log.info("Weather updated: %s %s°C", data["city"], data["temp"])
+        log.info("Weather updated: %s %s°%s", data["city"], data["temp"], data.get("unit", "C"))
         self.updated.emit(data)
 
     def _on_failed(self, reason: str) -> None:

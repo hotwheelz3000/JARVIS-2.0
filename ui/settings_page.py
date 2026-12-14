@@ -182,6 +182,7 @@ class SettingsPage(QWidget):
         panel, form = self._panel("ASSISTANT PREFERENCES", "chat")
         form.addRow("Your name", self._line("user/name", "Name JARVIS greets you with"))
         form.addRow("City (weather)", self._line("user/city", "e.g. Sivakasi"))
+        form.addRow("Temperature unit", self._combo("user/temp_unit", [("°F", "F"), ("°C", "C")]))
         form.addRow("Default browser", self._combo("browser/default", [(b, b) for b in BROWSER_CHOICES]))
         form.addRow("Music folder", self._folder("paths/music"))
         form.addRow("Quick-action folder", self._folder("paths/folder"))
