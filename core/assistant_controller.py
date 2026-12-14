@@ -81,11 +81,11 @@ class AssistantController(QObject):
             if not self.ctx.ai.gemini_configured():
                 return "unavailable", "Needs a Gemini key (Settings)"
         elif name == "desktop_control":
-            if sys.platform != "win32":
-                return "unavailable", "Windows only"
+            if sys.platform not in ("win32", "darwin"):
+                return "unavailable", "Windows and macOS only"
         elif name == "app_launcher":
-            if sys.platform != "win32":
-                return "unavailable", "Windows only"
+            if sys.platform not in ("win32", "darwin"):
+                return "unavailable", "Windows and macOS only"
         elif name == "voice_chat":
             ok, reason = SpeechService.available()
             if not ok:

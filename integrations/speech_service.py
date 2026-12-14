@@ -10,6 +10,7 @@ import importlib.util
 import math
 import os
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -59,7 +60,18 @@ def _synth_edge(text: str, voice: str, rate_pct: int, out: Path) -> None:
     asyncio.run(go())
 
 
+def _synth_say(text: str, rate_pct: int, out: Path) -> None:
+    """macOS offline voice: the built-in `say` command, written as 16-bit WAV."""
+    import subprocess
+    subprocess.run(["say", "-r", str(int(175 * rate_pct / 100)), "-o", str(out),
+                    "--data-format=LEI16@22050", "--", text],
+                   check=True, capture_output=True, timeout=60)
+
+
 def _synth_pyttsx3(text: str, lang: str, rate_pct: int, out: Path) -> None:
+    if sys.platform == "darwin":
+        _synth_say(text, rate_pct, out)
+        return
     _com_init()
     import pyttsx3
     engine = pyttsx3.init()
@@ -169,7 +181,7 @@ class SpeechService(QObject):
     @staticmethod
     def available() -> tuple[bool, str]:
         have = [m for m in ("edge_tts", "pyttsx3") if importlib.util.find_spec(m)]
-        if have:
+        if have or sys.platform == "darwin":  # macOS always has `say`
             return True, ""
         return False, "Install edge-tts or pyttsx3 for spoken replies"
 

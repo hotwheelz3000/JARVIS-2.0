@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
                                QWidget)
 
-from integrations.application_launcher import BUILTIN_APPS, IS_WINDOWS
+from integrations.application_launcher import BUILTIN_APPS, IS_MAC, IS_WINDOWS
 from integrations.command_router import ActionPlan
 from ui.widgets.hud import HudPanel
 
@@ -54,11 +54,11 @@ class AppsPage(QWidget):
 
         ctx.catalog.loaded.connect(self._populate)
         self._populate(ctx.catalog.apps)
-        if not IS_WINDOWS:
-            self.note.setText("Application discovery and launching work on Windows only.")
+        if not (IS_WINDOWS or IS_MAC):
+            self.note.setText("Application discovery and launching work on Windows and macOS only.")
 
     def _reload(self) -> None:
-        self.note.setText("Scanning the Start Menu…")
+        self.note.setText("Scanning Applications…" if IS_MAC else "Scanning the Start Menu…")
         self.ctx.catalog.refresh()
 
     def _populate(self, apps: list) -> None:
@@ -69,7 +69,7 @@ class AppsPage(QWidget):
             item = QListWidgetItem(f"⚙  {name}   (built-in)")
             item.setData(_KEY_ROLE, key)
             item.setData(_PATH_ROLE, "")
-            item.setToolTip("Windows built-in / common application")
+            item.setToolTip("Built-in / common application")
             self.list.addItem(item)
         for app in apps:
             item = QListWidgetItem(f"▣  {app.name}")
@@ -79,7 +79,7 @@ class AppsPage(QWidget):
             item.setToolTip(app.path)
             self.list.addItem(item)
         self.count.setText(f"{len(apps)} installed · {len(BUILTIN_APPS)} built-in")
-        if IS_WINDOWS:
+        if IS_WINDOWS or IS_MAC:
             self.note.setText("" if apps else "No installed applications found yet (scan may still be running).")
         self._filter(self.search.text())
 

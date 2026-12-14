@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import threading
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +22,7 @@ from utils.logger import get_logger
 
 log = get_logger("desktop")
 IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 _NO_WINDOW = 0x08000000 if IS_WINDOWS else 0
 
 VK_VOLUME_MUTE, VK_VOLUME_DOWN, VK_VOLUME_UP = 0xAD, 0xAE, 0xAF
@@ -34,9 +36,47 @@ class ActionResult:
     activity: str = ""        # text for the Recent Activity feed
 
 
+def _osascript(script: str) -> None:
+    """Run a fixed AppleScript (macOS). Raises OSError with the error text on failure."""
+    res = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=15)
+    if res.returncode != 0:
+        raise OSError((res.stderr or "AppleScript failed").strip()[:120])
+
+
+_MAC_VOLUME = {
+    "up": "set volume output volume ((output volume of (get volume settings)) + 10)",
+    "down": "set volume output volume ((output volume of (get volume settings)) - 10)",
+    "mute": "set volume output muted (not (output muted of (get volume settings)))",
+}
+
+# macOS has no "shutdown in 10 s, cancellable" without sudo, so the delay is a timer here.
+_pending_power: threading.Timer | None = None
+
+
+def _mac_power_later(script: str, delay: float = 10.0) -> None:
+    global _pending_power
+    _mac_cancel_power()
+    _pending_power = threading.Timer(delay, _osascript, args=(script,))
+    _pending_power.daemon = True
+    _pending_power.start()
+
+
+def _mac_cancel_power() -> bool:
+    global _pending_power
+    if _pending_power is None:
+        return False
+    _pending_power.cancel()
+    _pending_power = None
+    return True
+
+
 def _press_key(vk: int, times: int = 1) -> None:
+    if IS_MAC:
+        key = {VK_VOLUME_UP: "up", VK_VOLUME_DOWN: "down", VK_VOLUME_MUTE: "mute"}[vk]
+        _osascript(_MAC_VOLUME[key])
+        return
     if not IS_WINDOWS:
-        raise OSError("Volume keys are only supported on Windows")
+        raise OSError("Volume keys are only supported on Windows and macOS")
     import ctypes
     user32 = ctypes.windll.user32  # type: ignore[attr-defined]
     for _ in range(times):
@@ -207,6 +247,15 @@ class DesktopControl:
         return ActionResult(True, tr("muted", plan.lang), "system", "Mute toggled")
 
     def _do_screenshot(self, plan: ActionPlan) -> ActionResult:
+        if IS_MAC:  # screencapture gets every window; Qt only gets the wallpaper without permission
+            folder = Path.home() / "Pictures" / "JARVIS"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"screenshot_{datetime.now():%Y%m%d_%H%M%S}.png"
+            subprocess.run(["screencapture", "-x", str(path)], check=True, timeout=15)
+            if not path.is_file():
+                raise OSError("Could not save the screenshot")
+            return ActionResult(True, tr("screenshot", plan.lang, path=str(path)), "system",
+                                f"Screenshot saved: {path.name}")
         from PySide6.QtGui import QGuiApplication
         screen = QGuiApplication.primaryScreen()
         if screen is None:
@@ -220,6 +269,10 @@ class DesktopControl:
                             f"Screenshot saved: {path.name}")
 
     def _do_lock_screen(self, plan: ActionPlan) -> ActionResult:
+        if IS_MAC:  # same as Ctrl+Cmd+Q; needs Accessibility permission for System Events
+            _osascript('tell application "System Events" to keystroke "q" '
+                       'using {control down, command down}')
+            return ActionResult(True, tr("locked", plan.lang), "system", "Screen locked")
         if not IS_WINDOWS:
             raise OSError("Locking is only supported on Windows")
         import ctypes
@@ -227,20 +280,34 @@ class DesktopControl:
         return ActionResult(True, tr("locked", plan.lang), "system", "Screen locked")
 
     def _do_shutdown(self, plan: ActionPlan) -> ActionResult:
-        _run(["shutdown", "/s", "/t", "10"])
+        if IS_MAC:
+            _mac_power_later('tell application "System Events" to shut down')
+        else:
+            _run(["shutdown", "/s", "/t", "10"])
         return ActionResult(True, tr("shutdown_started", plan.lang), "system",
                             "Shutdown scheduled in 10 seconds")
 
     def _do_restart(self, plan: ActionPlan) -> ActionResult:
-        _run(["shutdown", "/r", "/t", "10"])
+        if IS_MAC:
+            _mac_power_later('tell application "System Events" to restart')
+        else:
+            _run(["shutdown", "/r", "/t", "10"])
         return ActionResult(True, tr("restart_started", plan.lang), "system",
                             "Restart scheduled in 10 seconds")
 
     def _do_sleep(self, plan: ActionPlan) -> ActionResult:
-        _run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
+        if IS_MAC:
+            subprocess.Popen(["pmset", "sleepnow"])
+        else:
+            _run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
         return ActionResult(True, tr("sleep_started", plan.lang), "system", "Going to sleep")
 
     def _do_cancel_shutdown(self, plan: ActionPlan) -> ActionResult:
-        _run(["shutdown", "/a"])
+        if IS_MAC:
+            if not _mac_cancel_power():
+                return ActionResult(True, tr("shutdown_cancelled", plan.lang), "system",
+                                    "No shutdown was pending")
+        else:
+            _run(["shutdown", "/a"])
         return ActionResult(True, tr("shutdown_cancelled", plan.lang), "system",
                             "Shutdown cancelled")

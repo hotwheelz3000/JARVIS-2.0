@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import re
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -97,13 +98,16 @@ def plan_from_ai(data: dict | None, raw_text: str) -> ActionPlan:
                       source="ai")
 
 
+_OS_NAME = {"win32": "Windows", "darwin": "macOS"}.get(sys.platform, sys.platform)
+
+
 def build_system_prompt(user_name: str) -> str:
     now = datetime.now().strftime("%A, %d %B %Y, %I:%M %p")
     name = user_name or "the user"
     actions = ", ".join(sorted(a for a in ALLOWED_ACTIONS if a != "none"))
     return (
         f"You are J.A.R.V.I.S (Just A Rather Very Intelligent System), a polite, witty, concise "
-        f"personal desktop assistant for {name} on Windows. Local time: {now} (India).\n"
+        f"personal desktop assistant for {name} on {_OS_NAME}. Local time: {now}.\n"
         "The user may write or speak English, Tamil (தமிழ்) or Tanglish (Tamil in English "
         "letters). Reply in the SAME style the user used: Tamil script for Tamil, Tanglish for "
         "Tanglish, English for English. Replies are spoken aloud, so keep them to 1-3 short "

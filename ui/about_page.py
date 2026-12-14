@@ -42,7 +42,7 @@ class AboutPage(QWidget):
             left.body.addWidget(w)
         left.body.addSpacing(10)
         facts = QLabel(f"Version  {APP_VERSION}\nDeveloper  {DEVELOPER}\nPlatform  Python {sys.version.split()[0]} · "
-                       f"{'Windows' if sys.platform == 'win32' else sys.platform}")
+                       f"{ {'win32': 'Windows', 'darwin': 'macOS'}.get(sys.platform, sys.platform) }")
         facts.setAlignment(Qt.AlignCenter)
         facts.setProperty("role", "feature")
         left.body.addWidget(facts)

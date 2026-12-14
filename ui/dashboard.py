@@ -39,7 +39,7 @@ class QuickActionsPanel(HudPanel):
              lambda: c.run_plan(ActionPlan("play_music", ""))),
             ("Open Folder", "icons/folder.png", "Open your configured folder",
              lambda: c.run_plan(ActionPlan("open_folder", ""))),
-            ("Calculator", "icons/calculator.png", "Launch Windows Calculator",
+            ("Calculator", "icons/calculator.png", "Launch Calculator",
              lambda: c.run_plan(ActionPlan("open_app", "calculator"))),
             ("More Tools", None, "Open the Tools page", self.open_tools.emit),
         ]

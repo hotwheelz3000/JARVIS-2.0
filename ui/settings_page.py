@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
@@ -220,7 +221,7 @@ class SettingsPage(QWidget):
         panel, form = self._panel("VOICE OUTPUT", "chat")
         form.addRow("", self._check("tts/enabled", "Speak replies aloud"))
         form.addRow("Engine", self._combo("tts/provider", [
-            ("Automatic", "auto"), ("Edge neural voices (online)", "edge"), ("Windows voices (offline)", "pyttsx3")]))
+            ("Automatic", "auto"), ("Edge neural voices (online)", "edge"), ("Mac voices (offline)" if sys.platform == "darwin" else "Windows voices (offline)", "pyttsx3")]))
         form.addRow("English voice", self._combo("tts/voice_en", [(v, v) for v in EN_VOICES]))
         form.addRow("Tamil voice", self._combo("tts/voice_ta", [(v, v) for v in TA_VOICES]))
         form.addRow("Speech rate", self._slider("tts/rate", 60, 160, "%"))

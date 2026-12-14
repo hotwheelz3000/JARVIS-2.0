@@ -74,9 +74,9 @@ class Theme(QObject):
             "%ACCENT_RGB%": self._rgb("accent"), "%PANEL_RGB%": self._rgb("panel"),
             "%FS%": f"{round(15 * scale)}px", "%FS_SM%": f"{round(13 * scale)}px",
             "%FS_LG%": f"{round(19 * scale)}px",
-            "%FONT_UI%": f'"{families.get("ui", "Segoe UI")}", "Segoe UI"',
-            "%FONT_TITLE%": f'"{families.get("title", "Segoe UI")}", "Segoe UI"',
-            "%FONT_BODY%": f'"{families.get("body", "Segoe UI")}", "Segoe UI"',
+            "%FONT_UI%": f'"{families.get("ui", "Segoe UI")}", "Segoe UI", "Helvetica Neue"',
+            "%FONT_TITLE%": f'"{families.get("title", "Segoe UI")}", "Segoe UI", "Helvetica Neue"',
+            "%FONT_BODY%": f'"{families.get("body", "Segoe UI")}", "Segoe UI", "Helvetica Neue"',
         }
         for token, value in tokens.items():
             text = text.replace(token, value)

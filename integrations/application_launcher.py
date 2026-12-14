@@ -15,6 +15,7 @@ from utils.logger import get_logger
 
 log = get_logger("launcher")
 IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 
 # key -> (display name, launch target). Only these built-ins are launched by name.
 BUILTIN_APPS: dict[str, tuple[str, str]] = {
@@ -34,6 +35,28 @@ BUILTIN_APPS: dict[str, tuple[str, str]] = {
     "powerpoint": ("Microsoft PowerPoint", "powerpnt.exe"),
 }
 
+# macOS: same keys, launched by app name with `open -a`.
+MAC_BUILTIN_APPS: dict[str, tuple[str, str]] = {
+    "calculator": ("Calculator", "Calculator"),
+    "notepad": ("TextEdit", "TextEdit"),
+    "paint": ("Preview", "Preview"),
+    "file explorer": ("Finder", "Finder"),
+    "task manager": ("Activity Monitor", "Activity Monitor"),
+    "snipping tool": ("Screenshot", "Screenshot"),
+    "control panel": ("System Settings", "System Settings"),
+    "windows settings": ("System Settings", "System Settings"),
+    "chrome": ("Google Chrome", "Google Chrome"),
+    "edge": ("Microsoft Edge", "Microsoft Edge"),
+    "firefox": ("Firefox", "Firefox"),
+    "word": ("Microsoft Word", "Microsoft Word"),
+    "excel": ("Microsoft Excel", "Microsoft Excel"),
+    "powerpoint": ("Microsoft PowerPoint", "Microsoft PowerPoint"),
+    "safari": ("Safari", "Safari"),
+    "terminal": ("Terminal", "Terminal"),
+}
+if IS_MAC:
+    BUILTIN_APPS = MAC_BUILTIN_APPS
+
 _APP_ALIASES = {
     "calculator": ["calculator", "calc", "calculater", "கால்குலேட்டர்", "கணிப்பான்"],
     "notepad": ["notepad", "note pad", "notes", "நோட்பேட்", "நோட்பேடு"],
@@ -51,6 +74,15 @@ _APP_ALIASES = {
     "excel": ["excel", "ms excel", "microsoft excel"],
     "powerpoint": ["powerpoint", "power point", "ppt", "ms powerpoint"],
 }
+if IS_MAC:
+    _APP_ALIASES["notepad"] += ["textedit", "text edit"]
+    _APP_ALIASES["paint"] += ["preview"]
+    _APP_ALIASES["file explorer"] += ["finder"]
+    _APP_ALIASES["task manager"] += ["activity monitor"]
+    _APP_ALIASES["snipping tool"] += ["screenshot app"]
+    _APP_ALIASES["windows settings"] += ["settings", "mac settings", "system preferences"]
+    _APP_ALIASES["safari"] = ["safari"]
+    _APP_ALIASES["terminal"] = ["terminal"]
 APP_ALIASES = {alias: key for key, names in _APP_ALIASES.items() for alias in names}
 
 SITES: dict[str, tuple[str, str]] = {
@@ -105,7 +137,7 @@ def known_folders() -> dict[str, Path]:
     folders = {
         "downloads": home / "Downloads", "documents": home / "Documents",
         "desktop": home / "Desktop", "pictures": home / "Pictures",
-        "music": home / "Music", "videos": home / "Videos",
+        "music": home / "Music", "videos": home / ("Movies" if IS_MAC else "Videos"),
     }
     return folders
 
@@ -171,8 +203,34 @@ def _start_menu_roots() -> list[Path]:
     return [r for r in roots if r.is_dir()]
 
 
+def _mac_app_roots() -> list[Path]:
+    roots = [Path("/Applications"), Path("/Applications/Utilities"), Path("/System/Applications"),
+             Path("/System/Applications/Utilities"), Path.home() / "Applications"]
+    return [r for r in roots if r.is_dir()]
+
+
+def _discover_mac_apps() -> list[InstalledApp]:
+    found: dict[str, InstalledApp] = {}
+    for root in _mac_app_roots():
+        try:
+            # top level plus one folder down (e.g. /Applications/Image-Line/FL Studio.app)
+            for app in [*root.glob("*.app"), *root.glob("*/*.app")]:
+                name = app.stem.strip()
+                low = name.lower()
+                if not name or any(word in low for word in _SKIP_WORDS):
+                    continue
+                found.setdefault(low, InstalledApp(name, str(app)))
+        except OSError as exc:
+            log.warning("Could not scan %s: %s", root, exc)
+    apps = sorted(found.values(), key=lambda a: a.name.lower())
+    log.info("Discovered %d installed applications", len(apps))
+    return apps
+
+
 def discover_installed_apps() -> list[InstalledApp]:
-    """Scan Start-Menu shortcuts (Windows). Safe to call from a worker thread."""
+    """Scan Start-Menu shortcuts (Windows) or .app bundles (macOS). Safe from a worker thread."""
+    if IS_MAC:
+        return _discover_mac_apps()
     if not IS_WINDOWS:
         return []
     found: dict[str, InstalledApp] = {}
@@ -206,6 +264,13 @@ def find_installed(name: str, apps: list[InstalledApp]) -> InstalledApp | None:
 
 
 def _is_trusted_shortcut(path: str) -> bool:
+    if IS_MAC:
+        try:
+            resolved = Path(path).resolve()
+            return resolved.suffix.lower() == ".app" and any(
+                resolved.is_relative_to(root.resolve()) for root in _mac_app_roots())
+        except (OSError, ValueError):
+            return False
     try:
         resolved = Path(path).resolve()
         return resolved.suffix.lower() == ".lnk" and any(
@@ -215,7 +280,16 @@ def _is_trusted_shortcut(path: str) -> bool:
 
 
 def launch_target(target: str) -> None:
-    """Launch an exe name / URI via the Windows shell. Raises OSError on failure."""
+    """Launch an exe name / URI (Windows) or an app name / .app path (macOS). Raises OSError."""
+    if IS_MAC:
+        args = ["open", target] if target.endswith(".app") else ["open", "-a", target]
+        try:
+            res = subprocess.run(args, capture_output=True, text=True, timeout=15)
+        except subprocess.TimeoutExpired as exc:
+            raise OSError(f"Timed out opening {target}") from exc
+        if res.returncode != 0:
+            raise OSError((res.stderr or f"Could not open {target}").strip()[:120])
+        return
     if not IS_WINDOWS:
         raise OSError("Application launching is only supported on Windows")
     os.startfile(target)  # type: ignore[attr-defined]  # noqa: S606 - target is allow-listed
@@ -223,7 +297,7 @@ def launch_target(target: str) -> None:
 
 def launch_installed(app: InstalledApp) -> None:
     if not _is_trusted_shortcut(app.path):
-        raise OSError("Shortcut is outside the Start Menu; refusing to launch")
+        raise OSError("Shortcut is outside the Start Menu / Applications; refusing to launch")
     launch_target(app.path)
 
 
@@ -264,6 +338,11 @@ def open_url(url: str, browser_choice: str = "System default") -> None:
     safe = normalize_url(url)
     if not safe:
         raise ValueError(f"Refusing to open non-web URL: {url[:60]}")
+    if IS_MAC and browser_choice in _BROWSER_EXES:
+        if subprocess.run(["open", "-a", browser_choice, safe], capture_output=True,
+                          timeout=15).returncode == 0:
+            return
+        log.info("%s not available; using the default browser", browser_choice)
     exe = _find_browser_exe(browser_choice)
     if exe:
         subprocess.Popen([exe, safe])  # list args, no shell

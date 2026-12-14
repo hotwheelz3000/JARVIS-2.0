@@ -21,7 +21,7 @@ _KIND_COLOUR = {
 class ActivityRow(QWidget):
     def __init__(self, ctx, event) -> None:
         super().__init__()
-        self.ctx, self.event = ctx, event
+        self.ctx, self.activity = ctx, event
         self.setFixedHeight(round(32 * ctx.scale))
         self.setToolTip(event.text)
 
@@ -29,7 +29,7 @@ class ActivityRow(QWidget):
         ctx, theme, scale = self.ctx, self.ctx.theme, self.ctx.scale
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        col = theme.c(_KIND_COLOUR.get(self.event.kind, "accent"))
+        col = theme.c(_KIND_COLOUR.get(self.activity.kind, "accent"))
         h = self.height()
         cy = h / 2
         glow = QColor(col)
@@ -41,7 +41,7 @@ class ActivityRow(QWidget):
         p.drawEllipse(QRectF(8, cy - 4, 8, 8))
 
         time_font = ctx.assets.font("body", 12.5 * scale)
-        time_text = self.event.time.strftime("%H:%M")
+        time_text = self.activity.time.strftime("%H:%M")
         fm_t = QFontMetrics(time_font)
         tw = fm_t.horizontalAdvance(time_text) + 4
         p.setFont(time_font)
@@ -50,8 +50,8 @@ class ActivityRow(QWidget):
 
         font = ctx.assets.font("ui", 15 * scale, bold=True)
         p.setFont(font)
-        p.setPen(theme.c("text") if self.event.kind != "error" else theme.c("red").lighter(130))
-        text = QFontMetrics(font).elidedText(self.event.text, Qt.ElideRight, self.width() - tw - 34)
+        p.setPen(theme.c("text") if self.activity.kind != "error" else theme.c("red").lighter(130))
+        text = QFontMetrics(font).elidedText(self.activity.text, Qt.ElideRight, self.width() - tw - 34)
         p.drawText(QRectF(28, 0, self.width() - tw - 32, h), Qt.AlignVCenter | Qt.AlignLeft, text)
         p.setPen(theme.c("accent", 28))
         p.drawLine(26, h - 1, self.width() - 4, h - 1)

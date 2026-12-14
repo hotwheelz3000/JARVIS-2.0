@@ -140,6 +140,29 @@ Without any key JARVIS still opens apps, searches the web, plays music and contr
 > Keys are stored in a private `.env` file (next to `main.py`, or in `%APPDATA%\JARVIS` in the installed app). They are never written to settings, source code or logs.
 
 ---
+## 🍎 Running on macOS
+
+This fork also runs on macOS (tested logic on Intel; Python 3.10–3.13):
+
+```bash
+git clone https://github.com/hotwheelz3000/JARVIS-2.0.git
+cd JARVIS-2.0
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
+
+On macOS:
+- Apps open with `open -a`; installed apps are found in `/Applications`, `/System/Applications` and `~/Applications`.
+- Volume and mute use AppleScript; sleep uses `pmset sleepnow`.
+- Shutdown and restart wait 10 seconds (say "cancel shutdown" to stop) and then go through System Events.
+- Lock screen sends Ctrl+Cmd+Q, so your terminal (or Python) needs **Accessibility** permission.
+- The first time you use them, macOS asks for **Microphone** permission (voice) and **Automation** permission for System Events (shutdown, restart, lock).
+- Screenshots use `screencapture` and are saved to `~/Pictures/JARVIS`.
+- The offline voice uses the built-in `say` command.
+- Weather city, voice and speech language default to India settings; change them in Settings.
+
 ## 🗣️ Things you can say
 
 | English | Tanglish |
